@@ -2,8 +2,18 @@ import { resolve, sep } from "node:path";
 
 const RAIZ = resolve(import.meta.dir);
 const PUBLICO = resolve(RAIZ, "public");
-const BOOTSTRAP = resolve(RAIZ, "node_modules", "bootstrap", "dist");
 const PUERTO = Number(process.env.PORT ?? 3000);
+
+const RUTAS_VENDOR = [
+  {
+    prefijo: "/vendor/bootstrap/",
+    base: resolve(RAIZ, "node_modules", "bootstrap", "dist"),
+  },
+  {
+    prefijo: "/vendor/bootstrap-icons/",
+    base: resolve(RAIZ, "node_modules", "bootstrap-icons", "font"),
+  },
+];
 
 function estaDentro(base: string, ruta: string): boolean {
   const normalizada = resolve(ruta);
@@ -26,9 +36,9 @@ const servidor = Bun.serve({
 
     if (ruta === "/") ruta = "/index.html";
 
-    const esBootstrap = ruta.startsWith("/vendor/bootstrap/");
-    const base = esBootstrap ? BOOTSTRAP : PUBLICO;
-    const relativa = esBootstrap ? ruta.slice("/vendor/bootstrap/".length) : `.${ruta}`;
+    const vendor = RUTAS_VENDOR.find(({ prefijo }) => ruta.startsWith(prefijo));
+    const base = vendor ? vendor.base : PUBLICO;
+    const relativa = vendor ? ruta.slice(vendor.prefijo.length) : `.${ruta}`;
     const destino = resolve(base, relativa);
 
     if (!estaDentro(base, destino)) {

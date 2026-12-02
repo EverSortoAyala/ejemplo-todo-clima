@@ -1,4 +1,4 @@
-import { obtenerClima, resumenClima } from "./clima.js";
+import { consultarPronosticoDia, obtenerClima, resumenClima } from "./clima.js";
 import {
   etiquetaMes,
   formatearFechaISO,
@@ -21,6 +21,10 @@ const clima = {
   estado: "cargando",
   dias: {},
   ubicacion: null,
+  fechaDetalle: null,
+  detalle: null,
+  detalleEstado: "inactivo",
+  solicitud: null,
 };
 
 let eventos = cargarEventos();
@@ -51,7 +55,10 @@ function iniciar() {
   document.getElementById("completada").addEventListener("change", actualizarBotonArchivar);
   document.getElementById("btn-eliminar").addEventListener("click", eliminarDesdeModal);
   document.getElementById("btn-archivar").addEventListener("click", archivarDesdeModal);
-  document.getElementById("fecha").addEventListener("input", renderClimaEvento);
+  document.getElementById("fecha").addEventListener("input", () => {
+    renderClimaEvento();
+    consultarClimaDelDia(document.getElementById("fecha").value);
+  });
   document
     .getElementById("btn-reintentar-clima")
     .addEventListener("click", () => cargarClima(true));
@@ -110,7 +117,11 @@ function renderCalendario() {
     cabecera.append(numero);
 
     const climaDelDia = clima.dias[celda.fecha];
-    if (climaDelDia) cabecera.append(crearBadgeClima(climaDelDia));
+    if (climaDelDia) {
+      const resumen = resumenClima(climaDelDia);
+      cabecera.append(crearBadgeClima(resumen));
+      if (resumen.vientoNivel !== "bajo") cabecera.append(crearIconoViento(resumen));
+    }
 
     div.append(cabecera);
 
@@ -357,6 +368,7 @@ function irAFecha(fechaISO) {
   estado.mes = fecha.getMonth();
   estado.seleccionada = fechaISO;
   render();
+  consultarClimaDelDia(fechaISO);
 }
 
 function abrirModalEvento(id = null) {
@@ -386,6 +398,7 @@ function abrirModalEvento(id = null) {
 
   actualizarBotonArchivar();
   renderClimaEvento();
+  consultarClimaDelDia(document.getElementById("fecha").value);
   modalEvento.show();
 }
 
@@ -533,6 +546,60 @@ async function cargarClima(forzarUbicacion = false) {
 
   render();
   renderClimaEvento();
+  consultarClimaDelDia(estado.seleccionada);
+}
+
+async function consultarClimaDelDia(fechaISO) {
+  if (!fechaISO || !clima.ubicacion) return;
+
+  if (!clima.dias[fechaISO]) {
+    clima.fechaDetalle = fechaISO;
+    clima.detalle = null;
+    clima.detalleEstado = "sin-datos";
+    renderClima();
+    renderClimaEvento();
+    return;
+  }
+
+  if (clima.fechaDetalle === fechaISO && clima.detalleEstado === "cargando") return;
+
+  if (clima.solicitud) clima.solicitud.abort();
+
+  const controlador = new AbortController();
+  clima.solicitud = controlador;
+  clima.fechaDetalle = fechaISO;
+  clima.detalle = null;
+  clima.detalleEstado = "cargando";
+  renderClima();
+  renderClimaEvento();
+
+  try {
+    const detalle = await consultarPronosticoDia(fechaISO, clima.ubicacion, {
+      signal: controlador.signal,
+    });
+    if (clima.solicitud !== controlador) return;
+
+    if (!detalle) {
+      clima.detalleEstado = "sin-datos";
+    } else {
+      clima.detalle = detalle;
+      clima.dias = { ...clima.dias, [fechaISO]: detalle };
+      clima.detalleEstado = "listo";
+    }
+  } catch {
+    if (clima.solicitud !== controlador) return;
+    clima.detalleEstado = "error";
+  } finally {
+    if (clima.solicitud === controlador) clima.solicitud = null;
+  }
+
+  render();
+  renderClimaEvento();
+}
+
+function obtenerDiaClima(fecha) {
+  if (clima.fechaDetalle === fecha && clima.detalle) return clima.detalle;
+  return clima.dias[fecha] ?? null;
 }
 
 function renderClima() {
@@ -542,14 +609,20 @@ function renderClima() {
 
 function renderClimaDia() {
   const contenedor = document.getElementById("clima-dia");
+  const fecha = estado.seleccionada;
+  const dia = obtenerDiaClima(fecha);
+  const actualizando = clima.fechaDetalle === fecha && clima.detalleEstado === "cargando";
+
   contenedor.className = "clima-dia small";
   contenedor.replaceChildren();
 
-  const dia = clima.dias[estado.seleccionada];
   if (!dia) {
-    if (clima.estado === "cargando") {
+    if (clima.estado === "cargando" || actualizando) {
       contenedor.classList.add("text-secondary");
       contenedor.textContent = "Consultando el clima…";
+    } else if (clima.fechaDetalle === fecha && clima.detalleEstado === "sin-datos") {
+      contenedor.classList.add("text-secondary");
+      contenedor.textContent = "Sin pronóstico para esta fecha.";
     } else {
       contenedor.classList.add("d-none");
     }
@@ -559,9 +632,9 @@ function renderClimaDia() {
   const resumen = resumenClima(dia);
   contenedor.classList.add(`clima-dia-${resumen.nivel}`);
 
-  const icono = document.createElement("span");
-  icono.className = "clima-dia-icono";
-  icono.textContent = resumen.emoji;
+  const icono = document.createElement("i");
+  icono.className = `bi ${resumen.icono} clima-icono`;
+  icono.setAttribute("aria-hidden", "true");
 
   const texto = document.createElement("span");
   texto.className = "fw-semibold";
@@ -574,6 +647,16 @@ function renderClimaDia() {
     temperaturas.className = "text-secondary";
     temperaturas.textContent = resumen.temperaturas;
     contenedor.append(temperaturas);
+  }
+
+  const viento = crearDetalleViento(resumen);
+  if (viento) contenedor.append(viento);
+
+  if (actualizando) {
+    const estadoCarga = document.createElement("span");
+    estadoCarga.className = "text-secondary";
+    estadoCarga.textContent = "· actualizando…";
+    contenedor.append(estadoCarga);
   }
 }
 
@@ -603,27 +686,63 @@ function renderUbicacionClima() {
   boton.classList.toggle("d-none", clima.ubicacion.origen !== "respaldo");
 }
 
-function crearBadgeClima(dia) {
-  const resumen = resumenClima(dia);
+function crearBadgeClima(resumen) {
   const badge = document.createElement("span");
   badge.className = `clima-badge clima-${resumen.nivel}`;
-  badge.textContent =
-    resumen.nivel === "baja" ? resumen.emoji : `${resumen.emoji} ${resumen.probabilidad}%`;
-  badge.title = [resumen.texto, resumen.temperaturas].filter(Boolean).join(" · ");
+
+  const icono = document.createElement("i");
+  icono.className = `bi ${resumen.icono}`;
+  icono.setAttribute("aria-hidden", "true");
+  badge.append(icono);
+
+  if (resumen.nivel !== "baja" && resumen.probabilidad !== null) {
+    const porcentaje = document.createElement("span");
+    porcentaje.textContent = `${resumen.probabilidad}%`;
+    badge.append(porcentaje);
+  }
+
+  badge.title = [resumen.texto, resumen.temperaturas, resumen.textoViento]
+    .filter(Boolean)
+    .join(" · ");
   badge.setAttribute("aria-label", badge.title);
   return badge;
+}
+
+function crearIconoViento(resumen) {
+  const icono = document.createElement("i");
+  icono.className = `bi bi-wind clima-viento-icono viento-${resumen.vientoNivel}`;
+  icono.title = resumen.textoViento;
+  icono.setAttribute("role", "img");
+  icono.setAttribute("aria-label", resumen.textoViento);
+  return icono;
+}
+
+function crearDetalleViento(resumen) {
+  if (resumen.viento === null) return null;
+
+  const detalle = document.createElement("span");
+  detalle.className = `clima-viento viento-${resumen.vientoNivel}`;
+
+  const icono = document.createElement("i");
+  icono.className = "bi bi-wind";
+  icono.setAttribute("aria-hidden", "true");
+
+  detalle.append(icono, document.createTextNode(` ${resumen.textoViento}`));
+  return detalle;
 }
 
 function renderClimaEvento() {
   const contenedor = document.getElementById("clima-evento");
   const fecha = document.getElementById("fecha").value;
+  const dia = obtenerDiaClima(fecha);
+  const actualizando = clima.fechaDetalle === fecha && clima.detalleEstado === "cargando";
+
   contenedor.className = "clima-evento mb-3";
   contenedor.replaceChildren();
 
-  const dia = clima.dias[fecha];
   if (!dia) {
     contenedor.classList.add("text-secondary");
-    if (clima.estado === "cargando") {
+    if (clima.estado === "cargando" || actualizando) {
       contenedor.textContent = "Consultando el clima…";
     } else if (!fecha) {
       contenedor.textContent = "Selecciona una fecha para ver el clima.";
@@ -636,20 +755,27 @@ function renderClimaEvento() {
   const resumen = resumenClima(dia);
   contenedor.classList.add(`clima-evento-${resumen.nivel}`);
 
-  const icono = document.createElement("span");
-  icono.className = "fs-5";
-  icono.textContent = resumen.emoji;
+  const icono = document.createElement("i");
+  icono.className = `bi ${resumen.icono} clima-icono-evento`;
+  icono.setAttribute("aria-hidden", "true");
 
   const info = document.createElement("div");
+  info.className = "flex-grow-1";
+
   const principal = document.createElement("div");
   principal.className = "fw-semibold";
   principal.textContent = resumen.texto;
   info.append(principal);
 
-  if (resumen.temperaturas) {
+  const detalles = [];
+  if (resumen.temperaturas) detalles.push(resumen.temperaturas);
+  if (resumen.textoViento) detalles.push(resumen.textoViento);
+  if (actualizando) detalles.push("actualizando…");
+
+  if (detalles.length > 0) {
     const detalle = document.createElement("div");
     detalle.className = "text-secondary";
-    detalle.textContent = resumen.temperaturas;
+    detalle.textContent = detalles.join(" · ");
     info.append(detalle);
   }
 
