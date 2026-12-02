@@ -9,6 +9,14 @@ html
 contacto 
 everalfredo.sorto@unab.edu.sv
 
+## Funcionalidades
+
+- Calendario mensual para crear, editar, eliminar y archivar eventos.
+- Marcado de tareas completadas y panel de tareas archivadas.
+- Pronóstico por día con Open-Meteo y geolocalización del navegador; muestra un
+  indicador rojo cuando la probabilidad de lluvia es de 60% o más.
+- Los eventos y la caché del clima se guardan en `localStorage`.
+
 ## Cómo ejecutar
 
 Requiere [Bun](https://bun.sh).

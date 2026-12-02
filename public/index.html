@@ -78,7 +78,20 @@
           <section class="card shadow-sm mb-3" aria-labelledby="titulo-dia">
             <div class="card-body">
               <h2 id="titulo-dia" class="h6 text-primary text-capitalize mb-1"></h2>
-              <p id="resumen-dia" class="text-secondary small mb-3"></p>
+              <p id="resumen-dia" class="text-secondary small mb-2"></p>
+              <div class="mb-3">
+                <div id="clima-dia" class="clima-dia small d-none"></div>
+                <div class="d-flex justify-content-between align-items-center gap-2 mt-1">
+                  <p id="clima-ubicacion" class="text-secondary small mb-0"></p>
+                  <button
+                    id="btn-reintentar-clima"
+                    type="button"
+                    class="btn btn-link btn-sm p-0 d-none"
+                  >
+                    Usar mi ubicación
+                  </button>
+                </div>
+              </div>
               <div id="lista-dia" class="vstack gap-2"></div>
               <button id="btn-nuevo-dia" type="button" class="btn btn-primary btn-sm w-100 mt-3">
                 + Nuevo evento
@@ -152,6 +165,8 @@
                   <input id="hora" class="form-control" type="time" />
                 </div>
               </div>
+
+              <div id="clima-evento" class="clima-evento mb-3 d-none" aria-live="polite"></div>
 
               <div class="mb-3">
                 <label for="descripcion" class="form-label">Descripción</label>

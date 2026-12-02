@@ -1,3 +1,4 @@
+import { obtenerClima, resumenClima } from "./clima.js";
 import {
   etiquetaMes,
   formatearFechaISO,
@@ -14,6 +15,12 @@ const estado = {
   anio: hoy.getFullYear(),
   mes: hoy.getMonth(),
   seleccionada: hoyISO,
+};
+
+const clima = {
+  estado: "cargando",
+  dias: {},
+  ubicacion: null,
 };
 
 let eventos = cargarEventos();
@@ -44,8 +51,13 @@ function iniciar() {
   document.getElementById("completada").addEventListener("change", actualizarBotonArchivar);
   document.getElementById("btn-eliminar").addEventListener("click", eliminarDesdeModal);
   document.getElementById("btn-archivar").addEventListener("click", archivarDesdeModal);
+  document.getElementById("fecha").addEventListener("input", renderClimaEvento);
+  document
+    .getElementById("btn-reintentar-clima")
+    .addEventListener("click", () => cargarClima(true));
 
   render();
+  cargarClima();
 }
 
 /* ------------------------------- Renderizado ------------------------------ */
@@ -89,10 +101,18 @@ function renderCalendario() {
     }
     if (celda.fecha === hoyISO) div.classList.add("hoy");
 
+    const cabecera = document.createElement("div");
+    cabecera.className = "d-flex justify-content-between align-items-start gap-1";
+
     const numero = document.createElement("span");
     numero.className = "numero-dia";
     numero.textContent = String(celda.dia);
-    div.append(numero);
+    cabecera.append(numero);
+
+    const climaDelDia = clima.dias[celda.fecha];
+    if (climaDelDia) cabecera.append(crearBadgeClima(climaDelDia));
+
+    div.append(cabecera);
 
     const lista = document.createElement("div");
     lista.className = "eventos-dia";
@@ -144,6 +164,8 @@ function renderDia() {
 
   document.getElementById("resumen-dia").textContent =
     delDia.length === 1 ? "1 evento" : `${delDia.length} eventos`;
+
+  renderClima();
 
   const lista = document.getElementById("lista-dia");
   lista.replaceChildren();
@@ -363,6 +385,7 @@ function abrirModalEvento(id = null) {
   }
 
   actualizarBotonArchivar();
+  renderClimaEvento();
   modalEvento.show();
 }
 
@@ -491,6 +514,146 @@ function eliminarEvento(id) {
   guardarEventos();
   render();
   mostrarToast("Evento eliminado");
+}
+
+/* ---------------------------------- Clima --------------------------------- */
+
+async function cargarClima(forzarUbicacion = false) {
+  clima.estado = "cargando";
+  renderClima();
+
+  try {
+    const datos = await obtenerClima({ forzarUbicacion });
+    clima.dias = datos.dias ?? {};
+    clima.ubicacion = datos.ubicacion ?? null;
+    clima.estado = "listo";
+  } catch {
+    clima.estado = "error";
+  }
+
+  render();
+  renderClimaEvento();
+}
+
+function renderClima() {
+  renderClimaDia();
+  renderUbicacionClima();
+}
+
+function renderClimaDia() {
+  const contenedor = document.getElementById("clima-dia");
+  contenedor.className = "clima-dia small";
+  contenedor.replaceChildren();
+
+  const dia = clima.dias[estado.seleccionada];
+  if (!dia) {
+    if (clima.estado === "cargando") {
+      contenedor.classList.add("text-secondary");
+      contenedor.textContent = "Consultando el clima…";
+    } else {
+      contenedor.classList.add("d-none");
+    }
+    return;
+  }
+
+  const resumen = resumenClima(dia);
+  contenedor.classList.add(`clima-dia-${resumen.nivel}`);
+
+  const icono = document.createElement("span");
+  icono.className = "clima-dia-icono";
+  icono.textContent = resumen.emoji;
+
+  const texto = document.createElement("span");
+  texto.className = "fw-semibold";
+  texto.textContent = resumen.texto;
+
+  contenedor.append(icono, texto);
+
+  if (resumen.temperaturas) {
+    const temperaturas = document.createElement("span");
+    temperaturas.className = "text-secondary";
+    temperaturas.textContent = resumen.temperaturas;
+    contenedor.append(temperaturas);
+  }
+}
+
+function renderUbicacionClima() {
+  const texto = document.getElementById("clima-ubicacion");
+  const boton = document.getElementById("btn-reintentar-clima");
+
+  if (clima.estado === "cargando") {
+    texto.textContent = "Ubicación: consultando…";
+    boton.classList.add("d-none");
+    return;
+  }
+
+  if (clima.estado === "error") {
+    texto.textContent = "Clima no disponible.";
+    boton.classList.remove("d-none");
+    return;
+  }
+
+  if (!clima.ubicacion) {
+    texto.textContent = "Clima no disponible.";
+    boton.classList.add("d-none");
+    return;
+  }
+
+  texto.textContent = `Ubicación: ${clima.ubicacion.nombre}`;
+  boton.classList.toggle("d-none", clima.ubicacion.origen !== "respaldo");
+}
+
+function crearBadgeClima(dia) {
+  const resumen = resumenClima(dia);
+  const badge = document.createElement("span");
+  badge.className = `clima-badge clima-${resumen.nivel}`;
+  badge.textContent =
+    resumen.nivel === "baja" ? resumen.emoji : `${resumen.emoji} ${resumen.probabilidad}%`;
+  badge.title = [resumen.texto, resumen.temperaturas].filter(Boolean).join(" · ");
+  badge.setAttribute("aria-label", badge.title);
+  return badge;
+}
+
+function renderClimaEvento() {
+  const contenedor = document.getElementById("clima-evento");
+  const fecha = document.getElementById("fecha").value;
+  contenedor.className = "clima-evento mb-3";
+  contenedor.replaceChildren();
+
+  const dia = clima.dias[fecha];
+  if (!dia) {
+    contenedor.classList.add("text-secondary");
+    if (clima.estado === "cargando") {
+      contenedor.textContent = "Consultando el clima…";
+    } else if (!fecha) {
+      contenedor.textContent = "Selecciona una fecha para ver el clima.";
+    } else {
+      contenedor.textContent = "Sin pronóstico para esta fecha.";
+    }
+    return;
+  }
+
+  const resumen = resumenClima(dia);
+  contenedor.classList.add(`clima-evento-${resumen.nivel}`);
+
+  const icono = document.createElement("span");
+  icono.className = "fs-5";
+  icono.textContent = resumen.emoji;
+
+  const info = document.createElement("div");
+  const principal = document.createElement("div");
+  principal.className = "fw-semibold";
+  principal.textContent = resumen.texto;
+  info.append(principal);
+
+  if (resumen.temperaturas) {
+    const detalle = document.createElement("div");
+    detalle.className = "text-secondary";
+    detalle.textContent = resumen.temperaturas;
+    info.append(detalle);
+  }
+
+  contenedor.append(icono, info);
 }
 
 /* --------------------------------- Utilidades ------------------------------ */

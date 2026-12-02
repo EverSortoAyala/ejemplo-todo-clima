@@ -17,8 +17,12 @@ La única especificación de producto es `README.md`; léelo antes de cambiar el
   librería de `node_modules`, añade su ruta en `server.ts`.
 - `public/index.html`, `public/app.js`, `public/styles.css`: UI sin build.
 - `public/utils.js`: lógica pura de fechas; pon ahí lo que deba probarse sin DOM.
+- `public/clima.js`: pronóstico de Open-Meteo con geolocalización del navegador
+  (respaldo: San Salvador), caché de 30 min en `localStorage`
+  (`calendario.clima.v1`) y umbral rojo en 60% de lluvia.
 - Los eventos se guardan solo en el navegador (`localStorage`, clave
-  `calendario.eventos.v1`); no hay backend ni API.
+  `calendario.eventos.v1`); no hay backend ni API propia. El clima se consulta
+  directo desde el navegador.
 
 ## Convenciones
 - Documentación, texto de la UI y mensajes de commit en español ("primer commit").
