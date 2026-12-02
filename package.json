@@ -1,0 +1,14 @@
+{
+  "name": "calendario-eventos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot server.ts",
+    "start": "bun server.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9"
+  }
+}

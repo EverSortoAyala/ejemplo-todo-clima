@@ -1,0 +1,26 @@
+# AGENTS.md
+
+## Proyecto
+Calendario de eventos: crear, editar, eliminar y archivar tareas ya completadas.
+La única especificación de producto es `README.md`; léelo antes de cambiar el alcance.
+
+## Stack y toolchain
+- JavaScript vanilla, HTML, CSS y Bootstrap 5. Sin framework ni bundler.
+- **Bun** es el toolchain obligatorio. No usar npm/yarn/pnpm ni Python
+  (`python -m http.server` no debe usarse aquí).
+- Comandos: `bun install`, `bun run dev` (recarga en caliente), `bun run start`,
+  `bun test` (pruebas en `tests/*.test.js` con `bun:test`).
+
+## Estructura
+- `server.ts`: servidor estático de Bun; sirve `public/` y expone Bootstrap en
+  `/vendor/bootstrap/*` desde `node_modules/bootstrap/dist`. Si agregas otra
+  librería de `node_modules`, añade su ruta en `server.ts`.
+- `public/index.html`, `public/app.js`, `public/styles.css`: UI sin build.
+- `public/utils.js`: lógica pura de fechas; pon ahí lo que deba probarse sin DOM.
+- Los eventos se guardan solo en el navegador (`localStorage`, clave
+  `calendario.eventos.v1`); no hay backend ni API.
+
+## Convenciones
+- Documentación, texto de la UI y mensajes de commit en español ("primer commit").
+- Verificar cambios en el navegador con `bun run dev` (http://localhost:3000);
+  no hay CI.

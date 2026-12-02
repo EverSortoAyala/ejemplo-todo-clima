@@ -1,0 +1,165 @@
+body {
+  background-color: #f4f6fb;
+}
+
+.calendario-semana,
+.calendario-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.calendario-semana {
+  margin-bottom: 0.25rem;
+}
+
+.calendario-semana span {
+  padding: 0.25rem 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6c757d;
+}
+
+.celda-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 7.2rem;
+  padding: 0.35rem;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.celda-dia:hover {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.12);
+}
+
+.celda-dia:focus-visible {
+  outline: 2px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+.celda-dia.fuera-mes {
+  background: #f8f9fa;
+  color: #adb5bd;
+}
+
+.celda-dia.fuera-mes .chip-evento {
+  opacity: 0.65;
+}
+
+.celda-dia.seleccionada {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.2);
+}
+
+.numero-dia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 50%;
+}
+
+.celda-dia.hoy .numero-dia {
+  color: #fff;
+  background: #0d6efd;
+}
+
+.eventos-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  overflow: hidden;
+}
+
+.chip-evento {
+  padding: 0.2rem 0.3rem;
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: #0a58ca;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #e7f1ff;
+  border: 0;
+  border-radius: 0.3rem;
+}
+
+.chip-evento:hover {
+  background: #cfe2ff;
+}
+
+.chip-evento.completada {
+  color: #495057;
+  text-decoration: line-through;
+  background: #e9ecef;
+  opacity: 0.75;
+}
+
+.mas-eventos {
+  padding-left: 0.3rem;
+  font-size: 0.7rem;
+  color: #6c757d;
+}
+
+.evento-item {
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 0.5rem;
+}
+
+.evento-item.completada .titulo-evento {
+  color: #6c757d;
+  text-decoration: line-through;
+}
+
+.evento-item .btn-icono {
+  --bs-btn-padding-y: 0;
+  --bs-btn-padding-x: 0.4rem;
+  --bs-btn-font-size: 1rem;
+  line-height: 1.4;
+}
+
+.evento-item .dropdown-item {
+  font-size: 0.85rem;
+}
+
+.dropdown-menu {
+  --bs-dropdown-min-width: 9rem;
+}
+
+@media (max-width: 767.98px) {
+  .celda-dia {
+    min-height: 4.6rem;
+    padding: 0.2rem;
+  }
+
+  .numero-dia {
+    width: 1.4rem;
+    height: 1.4rem;
+    font-size: 0.75rem;
+  }
+
+  .chip-evento {
+    padding: 0.15rem 0.2rem;
+    font-size: 0.6rem;
+  }
+
+  .calendario-semana span {
+    font-size: 0.6rem;
+  }
+}

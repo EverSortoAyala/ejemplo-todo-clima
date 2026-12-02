@@ -8,3 +8,14 @@ html
 
 contacto 
 everalfredo.sorto@unab.edu.sv
+
+## Cómo ejecutar
+
+Requiere [Bun](https://bun.sh).
+
+```bash
+bun install
+bun run dev
+```
+
+Abrir http://localhost:3000. Para ejecutar las pruebas: `bun test`.
